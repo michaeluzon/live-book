@@ -11,7 +11,8 @@ st.set_page_config(page_title="Live paper book", page_icon=":material/show_chart
 @st.cache_data(ttl=600)
 def load(url):
     if url.startswith("http"):
-        with urllib.request.urlopen(url, timeout=15) as r:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (live-book app)", "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=15) as r:
             return json.loads(r.read().decode("utf-8"))
     return json.load(open(url, encoding="utf-8"))
 
@@ -24,8 +25,11 @@ def style(fig, h):
 st.title("Live paper book")
 try:
     J = load(LIVE_URL)
-except Exception:
-    st.warning("Couldn't load the latest results just now. Refresh in a minute."); st.stop()
+except Exception as e:
+    st.warning("Couldn't load the latest results just now. Refresh in a minute.")
+    with st.expander("Details"):
+        st.code(f"{type(e).__name__}: {e}")
+    st.stop()
 
 st.caption(f"As of the close on {J['asof']}. {J.get('label', '')}")
 b = J.get("book") or {}
